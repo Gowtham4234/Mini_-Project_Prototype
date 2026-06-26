@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Phishing Detection System{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <i class="fas fa-shield-alt"></i>
+            <h3>PhishGuard</h3>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard.main') }}"><i class="fas fa-chart-line"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('detection.main') }}"><i class="fas fa-envelope-open-text"></i> Detect Phishing</a></li>
+            <li><a href="{{ url_for('dashboard.analytics') }}"><i class="fas fa-chart-bar"></i> Analytics</a></li>
+            <li><a href="{{ url_for('dashboard.emails') }}"><i class="fas fa-inbox"></i> All Emails</a></li>
+            <li><a href="{{ url_for('dashboard.settings') }}" class="active"><i class="fas fa-cog"></i> Settings</a></li>
+            <li style="margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </li>
+        </ul>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div class="topbar-title">
+                <h1>Settings</h1>
+            </div>
+            <div class="topbar-user">
+                <div class="user-info">
+                    <div class="username">{{ current_user.username }}</div>
+                    <div class="email">{{ current_user.email }}</div>
+                </div>
+                <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+            </div>
+        </div>
+        
+        <!-- Settings Cards -->
+        <div class="row">
+            <!-- Account Settings -->
+            <div class="col-lg-6 mb-4">
+                <div style="background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">
+                        <i class="fas fa-user"></i> Account Information
+                    </h5>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 8px; color: #666; font-size: 12px; font-weight: 600;">Username</label>
+                        <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                    </div>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 8px; color: #666; font-size: 12px; font-weight: 600;">Email Address</label>
+                        <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                    </div>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 8px; color: #666; font-size: 12px; font-weight: 600;">Member Since</label>
+                        <input type="text" class="form-control" value="{{ user.created_at.strftime('%B %d, %Y') }}" disabled>
+                    </div>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 8px; color: #666; font-size: 12px; font-weight: 600;">Last Login</label>
+                        <input type="text" class="form-control" value="{% if user.last_login %}{{ user.last_login.strftime('%B %d, %Y %H:%M') }}{% else %}Never{% endif %}" disabled>
+                    </div>
+                    
+                    <button class="btn btn-primary w-100">
+                        <i class="fas fa-edit"></i> Edit Profile
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Security Settings -->
+            <div class="col-lg-6 mb-4">
+                <div style="background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">
+                        <i class="fas fa-lock"></i> Security
+                    </h5>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <h6 style="color: var(--dark-text); margin-bottom: 10px;">Change Password</h6>
+                        <p style="color: #999; font-size: 14px; margin-bottom: 15px;">Update your password regularly to keep your account secure.</p>
+                        <button class="btn btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                            <i class="fas fa-key"></i> Change Password
+                        </button>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <h6 style="color: var(--dark-text); margin-bottom: 10px;">Two-Factor Authentication</h6>
+                        <p style="color: #999; font-size: 14px; margin-bottom: 15px;">Add an extra layer of security to your account.</p>
+                        <button class="btn btn-outline-success w-100" disabled>
+                            <i class="fas fa-shield-alt"></i> Enable 2FA (Coming Soon)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detection Settings -->
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div style="background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">
+                        <i class="fas fa-sliders-h"></i> Detection Preferences
+                    </h5>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px;">
+                        <div style="padding-bottom: 20px; border-bottom: 1px solid #f0f0f0;">
+                            <h6 style="color: var(--dark-text); margin-bottom: 10px;">Confidence Threshold</h6>
+                            <p style="color: #999; font-size: 14px; margin-bottom: 15px;">Minimum confidence required to flag an email as phishing.</p>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="range" class="form-range" min="50" max="95" value="70" step="5">
+                                <span style="font-weight: 600; color: var(--accent-color); min-width: 40px;">70%</span>
+                            </div>
+                        </div>
+                        
+                        <div style="padding-bottom: 20px; border-bottom: 1px solid #f0f0f0;">
+                            <h6 style="color: var(--dark-text); margin-bottom: 10px;">Auto-Fetch Frequency</h6>
+                            <p style="color: #999; font-size: 14px; margin-bottom: 15px;">How often to check for new emails.</p>
+                            <select class="form-select" disabled>
+                                <option>Every 5 minutes</option>
+                                <option>Every 15 minutes</option>
+                                <option>Every 30 minutes</option>
+                                <option>Every hour</option>
+                            </select>
+                        </div>
+                        
+                        <div style="padding-bottom: 20px; border-bottom: 1px solid #f0f0f0;">
+                            <h6 style="color: var(--dark-text); margin-bottom: 10px;">Notifications</h6>
+                            <p style="color: #999; font-size: 14px; margin-bottom: 15px;">Receive alerts for suspicious emails.</p>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="notif" checked>
+                                <label class="form-check-label" for="notif">Email Notifications</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary mt-20" style="margin-top: 20px;">
+                        <i class="fas fa-save"></i> Save Preferences
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- About & Help -->
+        <div class="row">
+            <div class="col-12">
+                <div style="background: linear-gradient(135deg, rgba(233,69,96,0.1) 0%, rgba(196,30,58,0.1) 100%); border-left: 4px solid var(--accent-color); padding: 20px; border-radius: 8px;">
+                    <h5 style="color: var(--dark-text); margin-bottom: 10px; font-weight: 600;">
+                        <i class="fas fa-info-circle"></i> About PhishGuard
+                    </h5>
+                    <p style="color: #666; margin: 0; font-size: 14px;">
+                        PhishGuard v1.0 - An intelligent real-time phishing detection system powered by the AEPDF framework.
+                        For support, contact: <strong>support@phishguard.com</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-key"></i> Change Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Current Password</label>
+                    <input type="password" class="form-control" placeholder="Enter current password">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">New Password</label>
+                    <input type="password" class="form-control" placeholder="Enter new password">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirm New Password</label>
+                    <input type="password" class="form-control" placeholder="Confirm new password">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary">Update Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

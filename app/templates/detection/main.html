@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Email Detection - Phishing Detection System{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <i class="fas fa-shield-alt"></i>
+            <h3>PhishGuard</h3>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard.main') }}"><i class="fas fa-chart-line"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('detection.main') }}" class="active"><i class="fas fa-envelope-open-text"></i> Detect Phishing</a></li>
+            <li><a href="{{ url_for('dashboard.analytics') }}"><i class="fas fa-chart-bar"></i> Analytics</a></li>
+            <li><a href="{{ url_for('dashboard.emails') }}"><i class="fas fa-inbox"></i> All Emails</a></li>
+            <li><a href="{{ url_for('dashboard.settings') }}"><i class="fas fa-cog"></i> Settings</a></li>
+            <li style="margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </li>
+        </ul>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div class="topbar-title">
+                <h1>Phishing Detection</h1>
+            </div>
+            <div class="topbar-user">
+                <div class="user-info">
+                    <div class="username">{{ current_user.username }}</div>
+                    <div class="email">{{ current_user.email }}</div>
+                </div>
+                <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+            </div>
+        </div>
+        
+        <!-- Detection Tabs -->
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual" type="button" role="tab">
+                    <i class="fas fa-pencil-alt"></i> Manual Input
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="gmail-tab" data-bs-toggle="tab" data-bs-target="#gmail" type="button" role="tab">
+                    <i class="fas fa-envelope"></i> Fetch from Gmail
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="upload-tab" data-bs-toggle="tab" data-bs-target="#upload" type="button" role="tab">
+                    <i class="fas fa-upload"></i> Upload File
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content">
+            <!-- Manual Input Tab -->
+            <div class="tab-pane fade show active" id="manual" role="tabpanel">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div style="background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                            <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">
+                                <i class="fas fa-edit"></i> Analyze Email Content
+                            </h5>
+                            
+                            <form id="manualForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Sender Email</label>
+                                    <input type="email" class="form-control" id="sender" name="sender" placeholder="sender@example.com" required>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Subject</label>
+                                    <input type="text" class="form-control" id="subject" name="subject" placeholder="Email subject" required>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Email Body</label>
+                                    <textarea class="form-control" id="body" name="body" rows="10" placeholder="Paste email content here..." required></textarea>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-search"></i> Analyze Email
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div id="resultContainer" style="display: none;">
+                            <div id="resultCard" style="background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px;">
+                                <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">Analysis Result</h5>
+                                
+                                <div id="prediction" style="margin-bottom: 20px;"></div>
+                                
+                                <div id="probability" style="margin-bottom: 20px;"></div>
+                                
+                                <div id="riskLevel" style="margin-bottom: 20px;"></div>
+                                
+                                <div id="confidence" style="background: #f9f9f9; padding: 15px; border-radius: 8px; text-align: center;">
+                                    <small style="color: #999;">Confidence Score</small>
+                                    <div style="font-size: 28px; font-weight: 700; color: var(--dark-text);">
+                                        <span id="confidenceScore">0</span>%
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-success w-100" onclick="submitFeedback('safe')">
+                                <i class="fas fa-thumbs-up"></i> Mark as Safe
+                            </button>
+                            <button class="btn btn-danger w-100 mt-2" onclick="submitFeedback('phishing')">
+                                <i class="fas fa-thumbs-down"></i> Mark as Phishing
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gmail Tab -->
+            <div class="tab-pane fade" id="gmail" role="tabpanel">
+                <div style="background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">
+                        <i class="fas fa-envelope"></i> Gmail Integration
+                    </h5>
+                    
+                    <p style="color: #666; margin-bottom: 20px;">
+                        Connect your Gmail account to automatically fetch and analyze your emails.
+                    </p>
+                    
+                    <form id="gmailForm">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-download"></i> Fetch Emails from Gmail
+                        </button>
+                    </form>
+                    
+                    <div id="gmailResult" style="display: none; margin-top: 20px;">
+                        <div class="alert alert-success" role="alert">
+                            <i class="fas fa-check-circle"></i> <span id="gmailMessage"></span>
+                        </div>
+                        <div id="gmailEmailList"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Upload Tab -->
+            <div class="tab-pane fade" id="upload" role="tabpanel">
+                <div style="background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <h5 style="margin-bottom: 20px; color: var(--dark-text); font-weight: 600;">
+                        <i class="fas fa-upload"></i> Upload Emails
+                    </h5>
+                    
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Select CSV or JSON file</label>
+                            <input type="file" class="form-control" id="file" name="file" accept=".csv,.json" required>
+                            <small class="text-muted">Supported formats: CSV, JSON</small>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload"></i> Upload and Analyze
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Manual Analysis
+    document.getElementById('manualForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        formData.append('action', 'manual');
+        formData.append('sender', document.getElementById('sender').value);
+        formData.append('subject', document.getElementById('subject').value);
+        formData.append('body', document.getElementById('body').value);
+        
+        try {
+            const response = await fetch('{{ url_for("detection.analyze") }}', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                displayResult(data);
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (error) {
+            alert('Error analyzing email: ' + error);
+        }
+    });
+    
+    // Gmail Fetch
+    document.getElementById('gmailForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        formData.append('action', 'fetch');
+        
+        try {
+            const response = await fetch('{{ url_for("detection.analyze") }}', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                document.getElementById('gmailMessage').textContent = data.message;
+                document.getElementById('gmailResult').style.display = 'block';
+                
+                let emailsHtml = '<div class="email-table"><table class="table mb-0"><thead><tr><th>From</th><th>Subject</th><th>Result</th><th>Confidence</th></tr></thead><tbody>';
+                
+                data.emails.forEach(email => {
+                    const riskClass = email.risk_level === 'critical' ? 'critical' : email.risk_level === 'high' ? 'high' : 'low';
+                    emailsHtml += `
+                        <tr>
+                            <td>${email.sender}</td>
+                            <td>${email.subject}</td>
+                            <td><span class="risk-indicator ${email.prediction === 'phishing' ? 'critical' : 'low'}">${email.prediction}</span></td>
+                            <td>${email.confidence}%</td>
+                        </tr>
+                    `;
+                });
+                
+                emailsHtml += '</tbody></table></div>';
+                document.getElementById('gmailEmailList').innerHTML = emailsHtml;
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (error) {
+            alert('Error fetching emails: ' + error);
+        }
+    });
+    
+    function displayResult(data) {
+        const resultContainer = document.getElementById('resultContainer');
+        const predictionDiv = document.getElementById('prediction');
+        const probabilityDiv = document.getElementById('probability');
+        const riskLevelDiv = document.getElementById('riskLevel');
+        
+        const prediction = data.prediction;
+        const confidence = data.confidence;
+        const riskLevel = data.risk_level;
+        
+        // Display prediction
+        const predictionColor = prediction === 'phishing' ? 'var(--danger-color)' : 'var(--success-color)';
+        const predictionText = prediction === 'phishing' ? '⚠️ PHISHING DETECTED' : '✅ LEGITIMATE EMAIL';
+        predictionDiv.innerHTML = `<div style="background: ${prediction === 'phishing' ? 'rgba(255,23,68,0.1)' : 'rgba(0,212,170,0.1)'}; padding: 15px; border-radius: 8px; text-align: center;"><strong style="color: ${predictionColor}; font-size: 18px;">${predictionText}</strong></div>`;
+        
+        // Display probability
+        probabilityDiv.innerHTML = `
+            <div style="margin-bottom: 10px;">
+                <strong>Probability Distribution</strong>
+                <div style="font-size: 12px; color: #666;">Legitimate: ${data.probabilities.legitimate}%</div>
+                <div style="background: rgba(0,212,170,0.2); height: 8px; border-radius: 4px; margin: 5px 0;">
+                    <div style="background: var(--success-color); height: 100%; width: ${data.probabilities.legitimate}%; border-radius: 4px;"></div>
+                </div>
+            </div>
+            <div>
+                <div style="font-size: 12px; color: #666;">Phishing: ${data.probabilities.phishing}%</div>
+                <div style="background: rgba(255,23,68,0.2); height: 8px; border-radius: 4px; margin: 5px 0;">
+                    <div style="background: var(--danger-color); height: 100%; width: ${data.probabilities.phishing}%; border-radius: 4px;"></div>
+                </div>
+            </div>
+        `;
+        
+        // Display risk level
+        const riskClass = riskLevel === 'critical' ? 'critical' : riskLevel === 'high' ? 'high' : riskLevel === 'medium' ? 'medium' : 'low';
+        riskLevelDiv.innerHTML = `<div style="text-align: center;"><span class="risk-indicator ${riskClass}">Risk Level: ${riskLevel.toUpperCase()}</span></div>`;
+        
+        // Update confidence
+        document.getElementById('confidenceScore').textContent = confidence;
+        
+        // Show result container
+        resultContainer.style.display = 'block';
+        
+        // Store email ID for feedback
+        window.currentEmailId = data.email_id;
+    }
+    
+    function submitFeedback(feedback) {
+        if (!window.currentEmailId) return;
+        
+        fetch('{{ url_for("detection.submit_feedback") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email_id: window.currentEmailId,
+                feedback: feedback
+            })
+        }).then(response => response.json()).then(data => {
+            alert('Thank you for your feedback! This helps us improve the model.');
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('manualForm').reset();
+        });
+    }
+</script>
+{% endblock %}

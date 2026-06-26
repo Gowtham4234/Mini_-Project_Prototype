@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}All Emails - Phishing Detection System{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <i class="fas fa-shield-alt"></i>
+            <h3>PhishGuard</h3>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard.main') }}"><i class="fas fa-chart-line"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('detection.main') }}"><i class="fas fa-envelope-open-text"></i> Detect Phishing</a></li>
+            <li><a href="{{ url_for('dashboard.analytics') }}"><i class="fas fa-chart-bar"></i> Analytics</a></li>
+            <li><a href="{{ url_for('dashboard.emails') }}" class="active"><i class="fas fa-inbox"></i> All Emails</a></li>
+            <li><a href="{{ url_for('dashboard.settings') }}"><i class="fas fa-cog"></i> Settings</a></li>
+            <li style="margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </li>
+        </ul>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div class="topbar-title">
+                <h1>Email Management</h1>
+            </div>
+            <div class="topbar-user">
+                <div class="user-info">
+                    <div class="username">{{ current_user.username }}</div>
+                    <div class="email">{{ current_user.email }}</div>
+                </div>
+                <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+            </div>
+        </div>
+        
+        <!-- Email List -->
+        <div class="email-table" style="background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); overflow: hidden;">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>From</th>
+                        <th>Subject</th>
+                        <th>Date</th>
+                        <th>Classification</th>
+                        <th>Confidence</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if emails %}
+                        {% for email in emails %}
+                        <tr>
+                            <td>
+                                <strong>{{ email.sender[:25] }}</strong>
+                            </td>
+                            <td title="{{ email.subject }}">{{ email.subject[:40] }}...</td>
+                            <td>{{ email.created_at.strftime('%m/%d/%Y %H:%M') }}</td>
+                            <td>
+                                {% if email.prediction == 'phishing' %}
+                                    <span class="risk-indicator critical">
+                                        <i class="fas fa-exclamation-triangle"></i> Phishing
+                                    </span>
+                                {% else %}
+                                    <span class="risk-indicator low">
+                                        <i class="fas fa-check-circle"></i> Legitimate
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>{{ email.confidence_score }}%</td>
+                            <td>
+                                <a href="{{ url_for('detection.view_email', email_id=email.id) }}" class="btn btn-sm btn-outline-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px;">
+                                <i class="fas fa-inbox" style="font-size: 40px; color: #ccc; margin-bottom: 20px; display: block;"></i>
+                                <p style="color: #999;">No emails to display</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <nav aria-label="Page navigation" style="margin-top: 20px;">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('dashboard.emails', page=pagination.prev_num) }}">Previous</a>
+                    </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('dashboard.emails', page=page_num) }}">{{ page_num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('dashboard.emails', page=pagination.next_num) }}">Next</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}
